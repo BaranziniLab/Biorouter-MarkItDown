@@ -1,0 +1,26 @@
+{
+  "name": "markitdownagent",
+  "display_name": "MarkItDownAgent",
+  "description": "MCP helper for MarkItDown-style document-to-Markdown conversion planning, status checks, and guarded local conversion commands.",
+  "version": "0.1.0",
+  "entry_point": "markitdownagent",
+  "repository": "https://github.com/BaranziniLab/MarkItDownAgent",
+  "license": "Apache-2.0",
+  "tools_count": 6,
+  "env_vars": [
+    {
+      "key": "MARKITDOWN_LOG_LEVEL",
+      "required": false,
+      "auto_propagate": true,
+      "description": "Logging level",
+      "secret": false,
+      "default": "INFO"
+    }
+  ],
+  "skills": [
+    {
+      "name": "markitdown-document-conversion",
+      "description": "Use MarkItDownAgent for MarkItDown document conversion workflows with provenance-first, guarded tool/API access."
+    }
+  ]
+}
