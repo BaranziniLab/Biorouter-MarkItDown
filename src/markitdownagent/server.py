@@ -1,148 +1,236 @@
-"""MarkItDownAgent MCP server."""
+"""MarkItDownAgent: Microsoft MarkItDown 0.1.9 as one Biorouter tool.
+
+The tool is shaped like Microsoft's own markitdown-mcp server
+(``convert_to_markdown(uri)``, its error messages ported from markitdown-mcp
+0.0.1a8, MIT) and runs on the ``markitdown[all]`` library, with four changes
+for Biorouter:
+
+* **Fetching stays off this machine's own services.** An http or https URI is
+  fetched by hand, redirects included, and refused when its host resolves to a
+  loopback, link-local (cloud metadata), unspecified or multicast address, so a
+  document cannot steer the extension at a local service.
+* **Audio stays here.** MarkItDown transcribes speech by sending the audio to
+  Google's Web Speech API. That is off unless MARKITDOWN_AUDIO_TRANSCRIPTION is
+  set to ``google``; without it, audio gives its metadata only.
+* **Plugins stay off.** Third-party MarkItDown plugins are never loaded.
+* **Sizes are capped.** Input over MARKITDOWN_MAX_INPUT_MB (100 by default) is
+  refused and output is cut at 1,000,000 characters, with a note.
+
+A plain local path is accepted in place of a ``file:`` URI.
+"""
 
 from __future__ import annotations
 
-import json
+import ipaddress
 import logging
 import os
-import shutil
-import subprocess
+import socket
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Optional
+from urllib.parse import urljoin, urlparse
 
-import httpx
+import markitdown.converters._audio_converter as _audio_converter
+import mcp.types as mcp_types
+import requests
+from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
-from fastmcp.server import FastMCP
-from fastmcp.tools.tool import TextContent, ToolResult
-from mcp.types import ToolAnnotations
-from pydantic import BaseModel, Field
+from markitdown import FileConversionException, MarkItDown, UnsupportedFormatException
+from markitdown._exceptions import MissingDependencyException
+from pydantic import Field
 
-logger = logging.getLogger("MarkItDownAgent")
+from markitdownagent import __version__
 
-API_TARGETS: dict[str, str] = {}
-ALLOWED_COMMANDS: set[str] = {'markitdown'}
-WRITE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+LOG_LEVEL_ENV = "MARKITDOWN_LOG_LEVEL"
+AUDIO_ENV = "MARKITDOWN_AUDIO_TRANSCRIPTION"
+MAX_INPUT_ENV = "MARKITDOWN_MAX_INPUT_MB"
+MAX_OUTPUT_CHARS = 1_000_000
+MAX_REDIRECTS = 5
+TIMEOUT = (15, 120)
+USER_AGENT = f"MarkItDownAgent/{__version__} (Biorouter extension; https://github.com/BaranziniLab/MarkItDownAgent)"
+logger = logging.getLogger("markitdownagent")
 
+INSTRUCTIONS = (
+    "MarkItDownAgent converts one document to Markdown with Microsoft MarkItDown. Use it for formats "
+    "Biorouter's built-in tools do not read: PowerPoint (.pptx), EPUB, Outlook .msg, old Excel .xls, "
+    "Jupyter notebooks, ZIP archives (each file inside is converted), images (metadata; EXIF needs "
+    "exiftool installed), audio (metadata; speech transcription only when the person has turned it "
+    "on), YouTube pages (transcript), RSS and Wikipedia pages. For PDF, Word, Excel and HTML the "
+    "built-in Web & Documents tools usually serve as well. Pass a local path or a file:, data:, "
+    "http: or https: URI. Addresses on this machine and link-local addresses are refused."
+)
 
-class MarkitdownagentConfig(BaseModel):
-    """Runtime configuration for MarkItDownAgent."""
-
-    log_level: str = Field(default_factory=lambda: os.getenv("MARKITDOWN_LOG_LEVEL", "INFO"))
-
-
-def _result(payload: Any) -> ToolResult:
-    return ToolResult(content=[TextContent(type="text", text=json.dumps(payload, indent=2, sort_keys=True))])
-
-
-def _headers(target: str) -> dict[str, str]:
-    headers = {"Accept": "application/json", "User-Agent": "BioRouter-markitdownagent/0.1"}
-    for key in []:
-        value = os.getenv(key)
-        if value:
-            headers.setdefault("Authorization", f"Bearer {value}")
-    return headers
+_original_transcribe = _audio_converter.transcribe_audio
 
 
-def _join(base_url: str, path: str) -> str:
-    if path.startswith(("http://", "https://")):
-        return path
-    return base_url.rstrip("/") + "/" + path.lstrip("/")
+def _transcribe_only_when_enabled(file_stream: Any, **kwargs: Any) -> str:
+    if os.environ.get(AUDIO_ENV, "").strip().lower() != "google":
+        raise MissingDependencyException("audio transcription is off")
+    return _original_transcribe(file_stream, **kwargs)
 
 
-def create_server(config: MarkitdownagentConfig) -> FastMCP:
-    logging.basicConfig(level=getattr(logging, config.log_level.upper(), logging.INFO))
-    mcp = FastMCP("MarkItDownAgent")
+# MarkItDown's AudioConverter skips transcription when this raises
+# MissingDependencyException; tests/test_conversion.py pins that behaviour.
+_audio_converter.transcribe_audio = _transcribe_only_when_enabled
 
-    @mcp.tool(name="get_markitdownagent_status", annotations=ToolAnnotations(title="Get MarkItDownAgent status", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True))
-    def get_status() -> ToolResult:
-        """Report configuration, API targets, and local command availability."""
-        command_status = {cmd: bool(shutil.which(cmd)) for cmd in sorted(ALLOWED_COMMANDS)}
-        return _result({
-            "service": "MarkItDown document conversion",
-            "api_targets": API_TARGETS,
-            "allowed_commands": sorted(ALLOWED_COMMANDS),
-            "command_available": command_status,
-            "configured_env": {key: bool(os.getenv(key)) for key in ['MARKITDOWN_LOG_LEVEL']},
-            "license": "Apache-2.0",
-        })
 
-    @mcp.tool(name="list_markitdownagent_api_targets", annotations=ToolAnnotations(title="List MarkItDownAgent API targets", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True))
-    def list_api_targets() -> ToolResult:
-        """List named API targets supported by this extension."""
-        return _result({"targets": API_TARGETS})
+def _max_input_bytes() -> int:
+    try:
+        megabytes = float(os.environ.get(MAX_INPUT_ENV, "100"))
+    except ValueError:
+        megabytes = 100.0
+    return int(max(megabytes, 1.0) * 1024 * 1024)
 
-    @mcp.tool(name="call_markitdownagent_api", annotations=ToolAnnotations(title="Call a guarded MarkItDown document conversion API endpoint", readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True))
-    def call_api(
-        target: str = Field(description="Named API target from the list tool, or 'custom' for a full URL in path."),
-        path: str = Field(description="Relative API path, or full URL when target='custom'."),
-        method: Literal["GET", "HEAD", "OPTIONS", "POST", "PUT", "PATCH", "DELETE"] = Field(default="GET"),
-        query: dict[str, Any] | None = Field(default=None),
-        json_body: dict[str, Any] | None = Field(default=None),
-        allow_mutation: bool = Field(default=False, description="Must be true for POST/PUT/PATCH/DELETE."),
-        timeout_s: float = Field(default=30.0, ge=1.0, le=120.0),
-    ) -> ToolResult:
-        """Call a platform API with write methods blocked by default."""
-        method_upper = method.upper()
-        if method_upper in WRITE_METHODS and not allow_mutation:
-            raise ToolError("Mutation-capable HTTP methods require explicit user approval and allow_mutation=true.")
-        if target == "custom":
-            if not path.startswith(("https://", "http://")):
-                raise ToolError("target='custom' requires a full URL in path.")
-            url = path
+
+def refused_address(address: str) -> Optional[str]:
+    ip = ipaddress.ip_address(address.split("%", 1)[0])
+    if ip.version == 6 and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    if ip.is_loopback:
+        return "a loopback address on this machine"
+    if ip.is_link_local:
+        return "a link-local address (such as a cloud metadata service)"
+    if ip.is_unspecified:
+        return "an unspecified address"
+    if ip.is_multicast:
+        return "a multicast address"
+    return None
+
+
+def check_url(url: str) -> None:
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ToolError(f"Only http and https URLs can be fetched, not {url[:200]!r}.")
+    try:
+        infos = socket.getaddrinfo(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80))
+    except socket.gaierror as error:
+        raise ToolError(f"Could not resolve {parsed.hostname}: {error.strerror or error}.") from error
+    for info in infos:
+        reason = refused_address(info[4][0])
+        if reason:
+            raise ToolError(f"Refused: {parsed.hostname} resolves to {reason}. MarkItDownAgent fetches only other hosts.")
+
+
+def fetch(url: str, session: requests.Session) -> requests.Response:
+    """GET with every redirect checked by hand, and the declared size checked."""
+
+    current = url
+    for _ in range(MAX_REDIRECTS + 1):
+        check_url(current)
+        response = session.get(current, stream=True, allow_redirects=False, timeout=TIMEOUT)
+        if response.is_redirect or response.is_permanent_redirect:
+            location = response.headers.get("location")
+            response.close()
+            if not location:
+                raise ToolError("The server sent a redirect with no location.")
+            current = urljoin(current, location)
+            continue
+        response.raise_for_status()
+        declared = response.headers.get("content-length")
+        if declared and declared.isdigit() and int(declared) > _max_input_bytes():
+            response.close()
+            raise ToolError(f"The resource is {int(declared) // (1024 * 1024)} MB, over the {MAX_INPUT_ENV} limit.")
+        return response
+    raise ToolError(f"More than {MAX_REDIRECTS} redirects.")
+
+
+def _session() -> requests.Session:
+    session = requests.Session()
+    session.trust_env = False  # no proxy or .netrc credentials from the environment
+    session.headers.update(
+        {"User-Agent": USER_AGENT, "Accept": "text/markdown, text/html;q=0.9, text/plain;q=0.8, */*;q=0.1"}
+    )
+    return session
+
+
+def _local_path(uri: str) -> Optional[Path]:
+    if uri.startswith("file:"):
+        return None
+    if "://" in uri or uri.startswith("data:"):
+        return None
+    return Path(os.path.expanduser(uri))
+
+
+def convert(uri: str) -> str:
+    uri = uri.strip()
+    if not uri:
+        raise ToolError("Give a local path or a file:, data:, http: or https: URI.")
+    converter = MarkItDown(enable_plugins=False, requests_session=_session())
+    try:
+        path = _local_path(uri)
+        if path is not None:
+            if not path.is_file():
+                raise ToolError(f"No file at {path}.")
+            if path.stat().st_size > _max_input_bytes():
+                raise ToolError(f"The file is over the {MAX_INPUT_ENV} limit.")
+            result = converter.convert_local(str(path))
+        elif urlparse(uri).scheme.lower() in ("http", "https"):
+            response = fetch(uri, converter._requests_session)
+            try:
+                result = converter.convert_response(response)
+            finally:
+                response.close()
         else:
-            if target not in API_TARGETS:
-                raise ToolError(f"Unknown API target '{target}'. Call list_markitdownagent_api_targets first.")
-            base = os.getenv(f"{target.upper()}_BASE_URL") or API_TARGETS[target]
-            url = _join(base, path)
-        try:
-            with httpx.Client(timeout=timeout_s, follow_redirects=True) as client:
-                response = client.request(method_upper, url, params=query, json=json_body, headers=_headers(target))
-            ctype = response.headers.get("content-type", "")
-            if "json" in ctype.lower():
-                body: Any = response.json()
-            else:
-                text = response.text
-                body = text[:20000] + ("...(truncated)" if len(text) > 20000 else "")
-            return _result({"url": str(response.url), "status_code": response.status_code, "ok": response.is_success, "content_type": ctype, "body": body})
-        except httpx.HTTPError as exc:
-            raise ToolError(f"API request failed: {exc}") from exc
+            if urlparse(uri).scheme.lower() == "file":
+                from markitdown._uri_utils import file_uri_to_path
 
-    @mcp.tool(name="plan_markitdownagent_command", annotations=ToolAnnotations(title="Plan a guarded local command", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
-    def plan_command(command: str = Field(description="Command name to evaluate."), args: list[str] | None = Field(default=None)) -> ToolResult:
-        """Explain whether a local command is allowed and what approval is needed."""
-        args = args or []
-        return _result({"command": command, "args": args, "allowed": command in ALLOWED_COMMANDS, "requires_allow_execute": True})
+                _, file_path = file_uri_to_path(uri)
+                if os.path.isfile(file_path) and os.path.getsize(file_path) > _max_input_bytes():
+                    raise ToolError(f"The file is over the {MAX_INPUT_ENV} limit.")
+            result = converter.convert_uri(uri)
+    except ToolError:
+        raise
+    except UnsupportedFormatException as exc:
+        raise ToolError(str(exc)) from exc
+    except requests.exceptions.HTTPError as exc:
+        status = exc.response.status_code if exc.response is not None else "unknown"
+        raise ToolError(f"Fetching the resource failed with HTTP status {status}.") from exc
+    except requests.exceptions.RequestException as exc:
+        raise ToolError("Could not fetch the resource.") from exc
+    except FileConversionException as exc:
+        raise ToolError(f"File conversion failed: {str(exc)[:500]}") from exc
+    except OSError as exc:
+        detail = os.strerror(exc.errno) if exc.errno else "the resource could not be read"
+        raise ToolError(f"Could not read the resource: {detail}.") from exc
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
+    markdown = result.markdown or ""
+    if len(markdown) > MAX_OUTPUT_CHARS:
+        markdown = markdown[:MAX_OUTPUT_CHARS] + f"\n\n[MarkItDownAgent: output cut at {MAX_OUTPUT_CHARS:,} characters.]"
+    return markdown
 
-    @mcp.tool(name="run_markitdownagent_command", annotations=ToolAnnotations(title="Run a guarded local command", readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False))
-    def run_command(command: str, args: list[str] = Field(default_factory=list), cwd: str | None = None, allow_execute: bool = False, timeout_s: float = Field(default=60.0, ge=1.0, le=3600.0)) -> ToolResult:
-        """Run an allowlisted local command without a shell."""
-        if command not in ALLOWED_COMMANDS:
-            raise ToolError(f"Command '{command}' is not in this extension's allowlist.")
-        if not allow_execute:
-            raise ToolError("Local command execution requires explicit approval and allow_execute=true.")
-        workdir = Path(cwd).expanduser() if cwd else None
-        if workdir and not workdir.exists():
-            raise ToolError(f"Working directory does not exist: {workdir}")
-        try:
-            proc = subprocess.run([command, *args], cwd=str(workdir) if workdir else None, text=True, capture_output=True, timeout=timeout_s, check=False)
-            return _result({"command": [command, *args], "cwd": str(workdir) if workdir else None, "returncode": proc.returncode, "stdout": proc.stdout[-20000:], "stderr": proc.stderr[-20000:]})
-        except subprocess.TimeoutExpired as exc:
-            raise ToolError(f"Command timed out after {timeout_s} seconds: {exc}") from exc
 
-    @mcp.tool(name="summarize_markitdownagent_resource", annotations=ToolAnnotations(title="Summarize a MarkItDown document conversion payload", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True))
-    def summarize_resource(payload: dict[str, Any] = Field(description="JSON payload or exported metadata.")) -> ToolResult:
-        """Summarize a JSON payload without making network calls."""
-        keys = list(payload.keys())
-        provenance = [k for k in keys if k.lower() in {"id", "identifier", "accession", "doi", "pmid", "version", "created_at", "updated_at", "url", "name", "title", "collection", "dataset", "run_id", "item_id"}]
-        return _result({"service": "MarkItDown document conversion", "top_level_keys": keys, "provenance_fields_present": provenance, "preview": {k: payload[k] for k in keys[:20]}})
+def create_server() -> FastMCP:
+    mcp = FastMCP(name="MarkItDownAgent", instructions=INSTRUCTIONS, version=__version__)
+
+    @mcp.tool(
+        name="convert_to_markdown",
+        annotations=mcp_types.ToolAnnotations(
+            title="Convert a document to Markdown",
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=True,
+        ),
+    )
+    def convert_to_markdown(
+        uri: Annotated[str, Field(description="A local path, or a file:, data:, http: or https: URI")],
+    ) -> str:
+        """Convert one document (a local path, or a file:, data:, http: or https: URI) to Markdown.
+
+        Reads PowerPoint, EPUB, Outlook .msg, Excel (.xlsx and .xls), Word, PDF, HTML, CSV,
+        JSON, XML, Jupyter notebooks, ZIP archives, images and audio (metadata), YouTube,
+        RSS and Wikipedia pages.
+        """
+
+        return convert(uri)
 
     return mcp
 
 
-def main(transport: Literal["stdio", "sse", "http"] = "stdio", log_level: str | None = None) -> None:
-    config = MarkitdownagentConfig(log_level=log_level or os.getenv("MARKITDOWN_LOG_LEVEL", "INFO"))
-    logger.info("Starting MarkItDownAgent")
-    create_server(config).run()
+def main() -> None:
+    level = os.getenv(LOG_LEVEL_ENV, "INFO").upper()
+    logging.basicConfig(level=getattr(logging, level, logging.INFO))
+    create_server().run(transport="stdio", show_banner=False)
 
 
 if __name__ == "__main__":

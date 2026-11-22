@@ -1,0 +1,13 @@
+{
+  "tools": [
+    "convert_to_markdown"
+  ],
+  "server_name": "MarkItDownAgent",
+  "probe_timeout": 180,
+  "annotations": {
+    "convert_to_markdown": {
+      "readOnlyHint": true,
+      "destructiveHint": false
+    }
+  }
+}

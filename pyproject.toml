@@ -4,16 +4,16 @@ build-backend = "hatchling.build"
 
 [project]
 name = "markitdownagent"
-version = "0.1.0"
-description = "MCP helper for MarkItDown-style document-to-Markdown conversion planning, status checks, and guarded local conversion commands."
+version = "0.2.0"
+description = "Convert PowerPoint, EPUB, Outlook, ZIP, image, audio and other documents to Markdown with Microsoft MarkItDown 0.1.9."
 readme = "README.md"
 license = {text = "Apache-2.0"}
 authors = [{name = "Baranzini Lab", email = "wanjun.gu@ucsf.edu"}]
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.14"
 dependencies = [
-    "fastmcp>=2.11.2",
-    "httpx>=0.28.1",
-    "pydantic>=2.11.7",
+    "fastmcp>=4.0,<5",
+    "markitdown[all]==0.1.9",
+    "requests>=2.32,<3",
 ]
 
 [project.scripts]
@@ -23,6 +23,11 @@ markitdownagent = "markitdownagent.cli:main"
 packages = ["src/markitdownagent"]
 
 [tool.uv]
+# cryptography (pulled in by fastmcp) has no Intel Mac wheels from 49 on.
+# onnxruntime (magika's model runtime) ships macOS wheels only for macOS 14 on
+# Apple silicon from 1.24 on; 1.23 still has macOS 13 wheels for Intel and Apple
+# silicon, for Python 3.10 to 3.13.
 constraint-dependencies = [
     "cryptography<49; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "onnxruntime<1.24; sys_platform == 'darwin'",
 ]

@@ -1,26 +1,41 @@
 {
   "name": "markitdownagent",
   "display_name": "MarkItDownAgent",
-  "description": "MCP helper for MarkItDown-style document-to-Markdown conversion planning, status checks, and guarded local conversion commands.",
-  "version": "0.1.0",
+  "description": "Convert documents Biorouter's built-in tools do not read to Markdown with Microsoft MarkItDown 0.1.9: PowerPoint, EPUB, Outlook .msg, old Excel .xls, Jupyter notebooks, ZIP archives, images and audio (metadata), YouTube transcripts, RSS and Wikipedia pages. Runs locally; audio transcription is off unless you turn it on.",
+  "version": "0.2.0",
   "entry_point": "markitdownagent",
   "repository": "https://github.com/BaranziniLab/MarkItDownAgent",
   "license": "Apache-2.0",
-  "tools_count": 6,
+  "tools_count": 1,
   "env_vars": [
+    {
+      "key": "MARKITDOWN_AUDIO_TRANSCRIPTION",
+      "required": false,
+      "auto_propagate": true,
+      "description": "Set to google to transcribe speech in audio files; the audio is then sent to Google's Web Speech API. Off by default",
+      "secret": false
+    },
+    {
+      "key": "MARKITDOWN_MAX_INPUT_MB",
+      "required": false,
+      "auto_propagate": true,
+      "default": "100",
+      "description": "Largest document, in megabytes, the extension will read or download",
+      "secret": false
+    },
     {
       "key": "MARKITDOWN_LOG_LEVEL",
       "required": false,
       "auto_propagate": true,
+      "default": "INFO",
       "description": "Logging level",
-      "secret": false,
-      "default": "INFO"
+      "secret": false
     }
   ],
   "skills": [
     {
       "name": "markitdown-document-conversion",
-      "description": "Use MarkItDownAgent for MarkItDown document conversion workflows with provenance-first, guarded tool/API access."
+      "description": "How to call MarkItDownAgent's convert_to_markdown tool."
     }
   ]
 }
