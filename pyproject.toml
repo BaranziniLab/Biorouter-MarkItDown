@@ -1,10 +1,12 @@
 [build-system]
-requires = ["hatchling"]
+# Pinned, with the packages it needs in [tool.uv] build-constraint-dependencies, so
+# every install builds the project with the same backend (1.33.0 built 0.3.0).
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
 name = "markitdownagent"
-version = "0.3.0"
+version = "0.3.1"
 description = "Convert PowerPoint, EPUB, Outlook, ZIP, image, audio and other documents to Markdown with Microsoft MarkItDown 0.1.9."
 readme = "README.md"
 # Our code is Apache-2.0; the ported markitdown-mcp error messages are MIT (see NOTICE).
@@ -33,4 +35,15 @@ packages = ["src/markitdownagent"]
 constraint-dependencies = [
     "cryptography<49; sys_platform == 'darwin' and platform_machine == 'x86_64'",
     "onnxruntime<1.24; sys_platform == 'darwin'",
+]
+# The build environment uv makes for the project: hatchling and what hatchling
+# 1.33.0 requires on Python 3.11 to 3.13, each at a release at least two weeks old
+# (packaging at the version uv.lock installs).
+build-constraint-dependencies = [
+    "hatchling==1.33.0",
+    "packaging==26.2",
+    "pathspec==1.1.1",
+    "pluggy==1.7.0",
+    "tomlkit==0.15.2",
+    "trove-classifiers==2026.9.21.13",
 ]

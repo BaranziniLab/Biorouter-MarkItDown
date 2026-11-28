@@ -12,7 +12,12 @@ platform, not only this one), the installed environment and the built bundle:
 * the README says which extras are installed, and no shipped text claims
   ``[all]`` or offers the transcription switch;
 * the bundle's NOTICE carries Microsoft's MIT licence text, and the declared
-  licence is Apache-2.0 AND MIT.
+  licence is Apache-2.0 AND MIT;
+* NOTICE and the README credit MarkItDown's people as the sources publish them:
+  Microsoft Corporation, Adam Fourney (the listed author) and the GitHub account
+  lesyk, who wrote the PDF converter's table extraction and fixes in 0.1.9;
+* the build backend, and everything it installs to build the project, is pinned
+  to one version.
 """
 
 import asyncio
@@ -108,6 +113,21 @@ SOFTWARE
 
 LICENCE = "Apache-2.0 AND MIT"
 
+# MarkItDown's people, as microsoft/markitdown publishes them: the copyright
+# holder, the listed author of markitdown and markitdown-mcp, and the GitHub
+# account lesyk (no display name set), whose commits wrote the PDF converter's
+# aligned table extraction, partially numbered lists, wide tables and the
+# page.close() memory fix in markitdown 0.1.9's converters/_pdf_converter.py.
+CREDITED = ("Microsoft Corporation", "Adam Fourney", "lesyk")
+LESYK_PROFILE = "https://github.com/lesyk"
+LESYK_PDF_COMMITS = ("251dddcf", "7fdaefb7", "c83de14a", "a6c8ac46")
+
+# The build backend and the packages hatchling 1.33.0 requires to build the
+# project on Python 3.11 to 3.13 (tomli is for Python 3.10 and earlier only).
+BUILD_BACKEND = "hatchling"
+HATCHLING_REQUIREMENTS = {"hatchling", "packaging", "pathspec", "pluggy", "tomlkit", "trove-classifiers"}
+PINNED = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==(\d[0-9A-Za-z.]*)$")
+
 
 def _normalise(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
@@ -199,7 +219,11 @@ class DependencySet(unittest.TestCase):
 
     def test_no_refused_package_is_listed_in_the_notices(self):
         notices = (ROOT / "THIRD-PARTY-NOTICES.md").read_text(encoding="utf-8")
-        rows = {_normalise(m.group(1)) for m in re.finditer(r"(?m)^\| ([^|]+?) \| [^|]+ \| [^|]+ \|$", notices)}
+        # Any number of columns: the table gained "Installed on" in 0.3.1, and a
+        # pattern for three columns would match no row and pass with nothing read.
+        rows = {_normalise(line.strip("|").split("|")[0]) for line in notices.splitlines() if line.startswith("| ")}
+        rows -= {"package", "---"}
+        self.assertGreater(len(rows), 50, "THIRD-PARTY-NOTICES.md has no package table")
         self.assertEqual(sorted(rows & REFUSED_PACKAGES), [], "run scripts/third_party_notices.py")
 
 
@@ -283,6 +307,58 @@ class Licensing(unittest.TestCase):
                 notice = bundle.read("NOTICE").decode("utf-8")
         self.assertIn(_words(MICROSOFT_MIT), _words(notice))
         self.assertIn("markitdown-mcp", notice)
+
+
+class Credits(unittest.TestCase):
+    def _texts(self) -> dict[str, str]:
+        return {
+            "NOTICE": _words((ROOT / "NOTICE").read_text(encoding="utf-8")),
+            "README.md": _words(_without_history((ROOT / "README.md").read_text(encoding="utf-8"))),
+        }
+
+    def test_notice_and_readme_credit_markitdowns_people(self):
+        missing = sorted((name, person) for name, text in self._texts().items() for person in CREDITED if person not in text)
+        self.assertEqual(missing, [])
+
+    def test_lesyk_is_credited_with_the_pdf_converter_commits(self):
+        for name, text in self._texts().items():
+            self.assertIn(LESYK_PROFILE, text, name)
+            for commit in LESYK_PDF_COMMITS:
+                self.assertIn(commit, text, f"{name}: {commit}")
+
+    def test_the_bundle_carries_the_credits(self):
+        import build_brxt
+
+        manifest, files = build_brxt.check(ROOT, probe=False)
+        with tempfile.TemporaryDirectory() as tmp:
+            stable, _, _ = build_brxt.build(ROOT, Path(tmp), files, manifest)
+            with zipfile.ZipFile(stable) as bundle:
+                texts = {name: _words(bundle.read(name).decode("utf-8")) for name in ("NOTICE", "README.md")}
+        missing = sorted((name, person) for name, text in texts.items() for person in CREDITED if person not in text)
+        self.assertEqual(missing, [])
+
+
+class BuildBackend(unittest.TestCase):
+    def test_build_backend_is_pinned(self):
+        build = _pyproject()["build-system"]
+        self.assertEqual(build["build-backend"], "hatchling.build")
+        self.assertEqual(len(build["requires"]), 1, build["requires"])
+        match = PINNED.match(build["requires"][0])
+        self.assertIsNotNone(match, f"{build['requires'][0]!r} is not pinned to one version")
+        self.assertEqual(_normalise(match.group(1)), BUILD_BACKEND)
+
+    def test_build_environment_is_constrained(self):
+        # uv builds the project in its own environment, with whatever versions of
+        # hatchling's requirements PyPI serves that day unless they are constrained.
+        constraints = (_pyproject().get("tool", {}).get("uv", {})).get("build-constraint-dependencies") or []
+        pinned = {}
+        for requirement in constraints:
+            match = PINNED.match(requirement)
+            self.assertIsNotNone(match, f"build constraint {requirement!r} is not pinned to one version")
+            pinned[_normalise(match.group(1))] = match.group(2)
+        self.assertEqual(set(pinned), HATCHLING_REQUIREMENTS)
+        backend = PINNED.match(_pyproject()["build-system"]["requires"][0])
+        self.assertEqual(pinned[BUILD_BACKEND], backend.group(2) if backend else None)
 
 
 if __name__ == "__main__":

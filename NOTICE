@@ -14,9 +14,19 @@ Corporation, licensed under the same MIT License, which uv installs from PyPI
 with only the extras pptx, docx, xlsx, xls, pdf, outlook and
 youtube-transcription. MarkItDown 0.1.9 includes omml.py and latex_dict.py
 adapted from dwml (https://github.com/xiilei/dwml), licensed under the Apache
-License, Version 2.0. Adam Fourney is the listed author of both markitdown and
-markitdown-mcp.
-THIRD-PARTY-NOTICES.md lists every installed package and its licence.
+License, Version 2.0.
+
+Credits, as microsoft/markitdown publishes them: Adam Fourney is the listed
+author of both markitdown and markitdown-mcp. MarkItDown 0.1.9's PDF converter
+(converters/_pdf_converter.py), which the pdf extra serves, carries work by the
+GitHub account lesyk (https://github.com/lesyk): aligned Markdown table
+extraction (commit 251dddcf, #1499), partially numbered lists (7fdaefb7, #1525),
+wide tables (c83de14a, #1552) and the page.close() memory fix (a6c8ac46, #1612).
+lesyk also wrote MarkItDown's OCR plugin, markitdown-ocr (c6308dc8, #1541),
+which this extension does not install because it requires PyMuPDF (AGPL).
+
+THIRD-PARTY-NOTICES.md lists every package uv.lock installs, on every platform
+and Python version, with its version, its licence and where it is installed.
 
 ------------------------------------------------------------------------------
 Microsoft's MIT License, for markitdown and markitdown-mcp, as in
