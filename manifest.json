@@ -2,7 +2,7 @@
   "name": "markitdownagent",
   "display_name": "MarkItDownAgent",
   "description": "Convert documents Biorouter's built-in tools do not read to Markdown with Microsoft MarkItDown 0.1.9: PowerPoint, EPUB, Outlook .msg, old Excel .xls, Jupyter notebooks, ZIP archives, images and audio (metadata), YouTube transcripts, RSS and Wikipedia pages. Runs locally; audio gives its metadata only, and speech is never transcribed.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "entry_point": "markitdownagent",
   "repository": "https://github.com/BaranziniLab/MarkItDownAgent",
   "license": "Apache-2.0 AND MIT",

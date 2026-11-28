@@ -7,7 +7,7 @@ Biorouter's built-in tools do not read: PowerPoint, EPUB, Outlook `.msg`, old Ex
 transcripts, RSS and Wikipedia pages. Word, PDF, Excel, HTML, CSV, JSON and XML
 work too.
 
-Current version: **0.3.0**
+Current version: **0.3.1**
 
 This is a Biorouter extension (a `.brxt` bundle). Install it from BAAM in Biorouter,
 or from a file:
@@ -15,6 +15,25 @@ or from a file:
 ```bash
 biorouter extension install dist/markitdownagent.brxt
 ```
+
+## What changed in 0.3.1
+
+0.3.1 leaves the server and every runtime package as they were. It completes the
+credits and the licence table, and pins the build backend.
+
+- **Credits.** `NOTICE` and this README now credit the GitHub account
+  [lesyk](https://github.com/lesyk), whose commits wrote the table extraction and the
+  list and memory fixes in MarkItDown 0.1.9's PDF converter, beside Adam Fourney, the
+  listed author. 0.3.0 named Adam Fourney in `NOTICE` only.
+- **Every platform in the licence table.** `THIRD-PARTY-NOTICES.md` was read from the
+  macOS environment alone, so it left out what only another platform or Python version
+  installs: colorama and pywin32 on Windows, onnxruntime 1.32.0 off macOS, numpy 2.4.6
+  on Python 3.11, soupsieve 2.10 on Python before 3.11.5 and httpx2-jsfetch on
+  Emscripten. It now lists every package `uv.lock` resolves, once for each version, with
+  an "Installed on" column, and a test compares it with `uv.lock`.
+- **Pinned build backend.** The project is built with `hatchling==1.33.0`, and
+  `[tool.uv] build-constraint-dependencies` pins the packages hatchling needs, so an
+  install no longer builds with whatever hatchling PyPI serves that day.
 
 ## What changed in 0.3.0
 
@@ -107,16 +126,33 @@ needs ONNX Runtime, which publishes wheels for macOS 13 or later, Linux and Wind
 ```bash
 uv sync --locked
 uv run python -m unittest discover -s tests -v   # BRXT_OFFLINE=1 skips the web test
-uv run python scripts/third_party_notices.py      # after any uv lock
+uv run python scripts/third_party_notices.py      # after any uv lock; reads PyPI for packages not installed here
 uv run python scripts/build_brxt.py --previous previous/markitdownagent.brxt
 ```
 
 The release workflow publishes a pushed `vX.Y.Z` tag that equals the manifest version.
+
+## Credits
+
+- **MarkItDown** 0.1.9 (MIT, Copyright (c) Microsoft Corporation,
+  [microsoft/markitdown](https://github.com/microsoft/markitdown)) is the converter this
+  extension runs, as a dependency and a launched program. Adam Fourney is its listed
+  author. Its PDF converter carries work by the GitHub account
+  [lesyk](https://github.com/lesyk): aligned Markdown table extraction (commit
+  `251dddcf`, #1499), partially numbered lists (`7fdaefb7`, #1525), wide tables
+  (`c83de14a`, #1552) and the `page.close()` memory fix (`a6c8ac46`, #1612). lesyk also
+  wrote MarkItDown's OCR plugin (`c6308dc8`, #1541), which this extension does not
+  install because it requires PyMuPDF (AGPL).
+- **markitdown-mcp** 0.0.1a8 (MIT, Copyright (c) Microsoft Corporation; listed author
+  Adam Fourney): the error messages of `convert_to_markdown` are ported from it.
+- **dwml** ([xiilei/dwml](https://github.com/xiilei/dwml), Apache-2.0): MarkItDown's
+  `omml.py` and `latex_dict.py` are adapted from it.
+- The wrapper is in-house: Baranzini Lab, University of California, San Francisco.
 
 ## License
 
 Apache-2.0 AND MIT. MarkItDownAgent's own code is Apache-2.0 (`LICENSE`). The error
 messages of `convert_to_markdown` are ported from Microsoft's markitdown-mcp 0.0.1a8
 (MIT, Copyright (c) Microsoft Corporation), and `NOTICE` carries that licence text.
-MarkItDown itself is MIT; `THIRD-PARTY-NOTICES.md` lists every installed package and
-its licence.
+MarkItDown itself is MIT; `THIRD-PARTY-NOTICES.md` lists every package `uv.lock`
+installs, on every platform and Python version, and its licence.
