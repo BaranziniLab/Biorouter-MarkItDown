@@ -5,11 +5,19 @@
 
 from __future__ import annotations
 
+import tomllib
 from importlib import metadata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SELF = "markitdownagent"
+
+
+def _markitdown_requirement() -> str:
+    """The markitdown requirement exactly as pyproject.toml declares it."""
+
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    return next(r for r in project["dependencies"] if r.startswith("markitdown["))
 
 
 def _licence(dist: metadata.Distribution) -> str:
@@ -36,18 +44,23 @@ def main() -> int:
     lines = [
         "# Third-party notices",
         "",
-        "MarkItDownAgent's bundle holds no third-party code. `uv sync` installs these",
-        "packages from PyPI, pinned by `uv.lock`, into the extension's own environment.",
-        "The licence is the one each package declares. Microsoft MarkItDown is MIT",
-        "(Copyright (c) Microsoft Corporation). The error messages of `convert_to_markdown`",
-        "are ported from Microsoft's markitdown-mcp 0.0.1a8 (MIT).",
+        "MarkItDownAgent's bundle holds no third-party code apart from the error messages",
+        "of `convert_to_markdown`, which are ported from Microsoft's markitdown-mcp 0.0.1a8",
+        "(MIT, Copyright (c) Microsoft Corporation; `NOTICE` carries the licence text).",
+        "`uv sync` installs these packages from PyPI, pinned by `uv.lock`, into the",
+        "extension's own environment. The licence is the one each package declares.",
+        "Microsoft MarkItDown is MIT (Copyright (c) Microsoft Corporation). It is installed as",
+        f"`{_markitdown_requirement()}`,",
+        "only the extras for the formats this extension documents. MarkItDown 0.1.9 includes",
+        "`omml.py` and `latex_dict.py`, adapted from dwml (https://github.com/xiilei/dwml,",
+        "Apache-2.0).",
         "",
         "| Package | Version | Licence |",
         "| --- | --- | --- |",
     ]
-    lines += [f"| {name} | {version} | {licence} |" for name, version, licence in installed()]
-    (ROOT / "THIRD-PARTY-NOTICES.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"wrote THIRD-PARTY-NOTICES.md ({len(lines) - 10} packages)")
+    rows = [f"| {name} | {version} | {licence} |" for name, version, licence in installed()]
+    (ROOT / "THIRD-PARTY-NOTICES.md").write_text("\n".join(lines + rows) + "\n", encoding="utf-8")
+    print(f"wrote THIRD-PARTY-NOTICES.md ({len(rows)} packages)")
     return 0
 
 
