@@ -16,6 +16,21 @@ or from a file:
 biorouter extension install dist/markitdownagent.brxt
 ```
 
+## What changed since 0.3.1 (Unreleased)
+
+These changes ship with the next patch release. The server and every runtime
+package stay as they were.
+
+- **The notices check can fail.** The test that `THIRD-PARTY-NOTICES.md` lists no
+  refused package kept the spaces around each table cell, so no row could ever match
+  PyMuPDF or a removed speech or Azure package, and it passed whatever the table held.
+  It now reads the Package column by its header with every cell stripped, and a new
+  test feeds it a table holding PyMuPDF and SpeechRecognition and checks that it fails.
+  The 0.3.1 table itself was right: it lists none of them.
+- **exiftool covers audio too.** The server's instructions and the bundled skill said
+  `exiftool` was needed for image EXIF metadata only. It supplies audio metadata as
+  well, as this README already said.
+
 ## What changed in 0.3.1
 
 0.3.1 leaves the server and every runtime package as they were. It completes the

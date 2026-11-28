@@ -40,12 +40,14 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "tests"))
 
 from fastmcp import Client  # noqa: E402
 from markitdown._exceptions import MissingDependencyException  # noqa: E402
 import markitdown.converters._audio_converter as audio_converter  # noqa: E402
 
 from markitdownagent import server  # noqa: E402
+from test_licences import table_rows  # noqa: E402
 
 # The MarkItDown extras for the formats this extension documents.
 EXTRAS = {"docx", "outlook", "pdf", "pptx", "xls", "xlsx", "youtube-transcription"}
@@ -178,6 +180,33 @@ def _shipped_texts() -> dict[str, str]:
     return texts
 
 
+# Rows a regenerated THIRD-PARTY-NOTICES.md must never hold, for the test that
+# the notices check can fail.
+REFUSED_ROWS = (
+    "| PyMuPDF | 1.26.5 | AGPL-3.0 | every platform |",
+    "| SpeechRecognition | 3.14.3 | BSD License | every platform |",
+)
+
+
+def _notices_with(extra_rows: tuple[str, ...]) -> str:
+    """THIRD-PARTY-NOTICES.md with extra_rows put in its package table, after the separator."""
+
+    lines = (ROOT / "THIRD-PARTY-NOTICES.md").read_text(encoding="utf-8").splitlines()
+    separator = next(i for i, line in enumerate(lines) if line.startswith("| ---"))
+    return "\n".join(lines[: separator + 1] + list(extra_rows) + lines[separator + 1 :]) + "\n"
+
+
+def _assert_no_refused_package_listed(case: unittest.TestCase, notices: str) -> None:
+    # The Package column, read by header with every cell stripped, as
+    # test_licences reads it. Until this test was fixed each cell kept the
+    # spaces around it (" pymupdf " is not "pymupdf"), so no row could ever
+    # match a refused package and the check passed whatever the table held.
+    packages = {_normalise(row.get("Package", "")) for row in table_rows(notices)} - {""}
+    case.assertGreater(len(packages), 50, "THIRD-PARTY-NOTICES.md has no package table")
+    refused = sorted(name for name in packages if name in REFUSED_PACKAGES or name.startswith("pymupdf"))
+    case.assertEqual(refused, [], f"THIRD-PARTY-NOTICES.md lists {', '.join(refused)}: run scripts/third_party_notices.py")
+
+
 def _silent_wav(path: Path) -> None:
     with wave.open(str(path), "wb") as out:
         out.setnchannels(1)
@@ -218,13 +247,14 @@ class DependencySet(unittest.TestCase):
         self.assertEqual(importable, [])
 
     def test_no_refused_package_is_listed_in_the_notices(self):
-        notices = (ROOT / "THIRD-PARTY-NOTICES.md").read_text(encoding="utf-8")
-        # Any number of columns: the table gained "Installed on" in 0.3.1, and a
-        # pattern for three columns would match no row and pass with nothing read.
-        rows = {_normalise(line.strip("|").split("|")[0]) for line in notices.splitlines() if line.startswith("| ")}
-        rows -= {"package", "---"}
-        self.assertGreater(len(rows), 50, "THIRD-PARTY-NOTICES.md has no package table")
-        self.assertEqual(sorted(rows & REFUSED_PACKAGES), [], "run scripts/third_party_notices.py")
+        _assert_no_refused_package_listed(self, (ROOT / "THIRD-PARTY-NOTICES.md").read_text(encoding="utf-8"))
+
+    def test_the_notices_check_fails_on_a_refused_package(self):
+        notices = _notices_with(REFUSED_ROWS)
+        with self.assertRaises(AssertionError) as caught:
+            _assert_no_refused_package_listed(self, notices)
+        for name in ("pymupdf", "speechrecognition"):
+            self.assertIn(name, str(caught.exception))
 
 
 class TranscriptionRemoved(unittest.TestCase):

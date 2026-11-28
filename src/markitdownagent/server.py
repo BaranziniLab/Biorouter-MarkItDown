@@ -54,8 +54,8 @@ logger = logging.getLogger("markitdownagent")
 INSTRUCTIONS = (
     "MarkItDownAgent converts one document to Markdown with Microsoft MarkItDown. Use it for formats "
     "Biorouter's built-in tools do not read: PowerPoint (.pptx), EPUB, Outlook .msg, old Excel .xls, "
-    "Jupyter notebooks, ZIP archives (each file inside is converted), images (metadata; EXIF needs "
-    "exiftool installed), audio (metadata only; speech is never transcribed), YouTube pages "
+    "Jupyter notebooks, ZIP archives (each file inside is converted), images and audio (metadata, "
+    "which needs exiftool installed; speech is never transcribed), YouTube pages "
     "(transcript), RSS and Wikipedia pages. For PDF, Word, Excel and HTML the "
     "built-in Web & Documents tools usually serve as well. Pass a local path or a file:, data:, "
     "http: or https: URI. Addresses on this machine and link-local addresses are refused."

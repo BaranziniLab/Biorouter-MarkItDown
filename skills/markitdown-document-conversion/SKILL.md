@@ -30,7 +30,8 @@ and HTML the built-in Web & Documents tools usually serve as well.
   there is no setting that turns transcription on. Do not install speech
   packages into its environment or run the `markitdown` command to get a
   transcript: MarkItDown's transcription sends the recording to Google.
-- Image EXIF metadata needs `exiftool` installed; without it an image gives little.
+- Image and audio metadata need `exiftool` installed; without it an image or a
+  recording gives little.
 - Output is cut at 1,000,000 characters, and input over `MARKITDOWN_MAX_INPUT_MB`
   (100 by default) is refused. For a large archive, convert the files you need
   one at a time.
