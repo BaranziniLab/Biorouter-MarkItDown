@@ -1,10 +1,15 @@
 # Third-party notices
 
-MarkItDownAgent's bundle holds no third-party code. `uv sync` installs these
-packages from PyPI, pinned by `uv.lock`, into the extension's own environment.
-The licence is the one each package declares. Microsoft MarkItDown is MIT
-(Copyright (c) Microsoft Corporation). The error messages of `convert_to_markdown`
-are ported from Microsoft's markitdown-mcp 0.0.1a8 (MIT).
+MarkItDownAgent's bundle holds no third-party code apart from the error messages
+of `convert_to_markdown`, which are ported from Microsoft's markitdown-mcp 0.0.1a8
+(MIT, Copyright (c) Microsoft Corporation; `NOTICE` carries the licence text).
+`uv sync` installs these packages from PyPI, pinned by `uv.lock`, into the
+extension's own environment. The licence is the one each package declares.
+Microsoft MarkItDown is MIT (Copyright (c) Microsoft Corporation). It is installed as
+`markitdown[docx,outlook,pdf,pptx,xls,xlsx,youtube-transcription]==0.1.9`,
+only the extras for the formats this extension documents. MarkItDown 0.1.9 includes
+`omml.py` and `latex_dict.py`, adapted from dwml (https://github.com/xiilei/dwml,
+Apache-2.0).
 
 | Package | Version | Licence |
 | --- | --- | --- |
@@ -12,12 +17,7 @@ are ported from Microsoft's markitdown-mcp 0.0.1a8 (MIT).
 | annotated-types | 0.7.0 | MIT License |
 | anyio | 4.14.1 | MIT |
 | attrs | 26.1.0 | MIT |
-| audioop-lts | 0.2.2 | PSF-2.0 |
 | Authlib | 1.9.10 | BSD License |
-| azure-ai-contentunderstanding | 1.2.0b3 | MIT |
-| azure-ai-documentintelligence | 1.0.2 | MIT License |
-| azure-core | 1.41.0 | MIT |
-| azure-identity | 1.27.0 | MIT |
 | beartype | 0.22.9 | MIT License |
 | beautifulsoup4 | 4.15.0 | MIT License |
 | cachetools | 7.1.4 | MIT |
@@ -45,7 +45,6 @@ are ported from Microsoft's markitdown-mcp 0.0.1a8 (MIT).
 | httpx2 | 2.16.2 | BSD-3-Clause |
 | humanfriendly | 10.0 | MIT License |
 | idna | 3.18 | BSD-3-Clause |
-| isodate | 0.7.2 | BSD License |
 | joserfc | 1.8.0 | BSD License |
 | jsonref | 1.1.0 | MIT |
 | jsonschema | 4.26.0 | MIT |
@@ -61,8 +60,6 @@ are ported from Microsoft's markitdown-mcp 0.0.1a8 (MIT).
 | mcp-types | 2.3.0 | MIT License |
 | mdurl | 0.1.2 | MIT License |
 | mpmath | 1.3.0 | BSD License |
-| msal | 1.39.0 | MIT License |
-| msal-extensions | 1.3.1 | MIT License |
 | numpy | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 |
 | olefile | 0.47 | BSD License |
 | onnxruntime | 1.23.2 | MIT License |
@@ -82,7 +79,6 @@ are ported from Microsoft's markitdown-mcp 0.0.1a8 (MIT).
 | pydantic | 2.13.4 | MIT |
 | pydantic-settings | 2.14.2 | MIT |
 | pydantic_core | 2.46.4 | MIT |
-| pydub | 0.25.1 | MIT License |
 | Pygments | 2.20.0 | BSD-2-Clause |
 | PyJWT | 2.13.0 | MIT |
 | pypdfium2 | 5.15.2 | BSD-3-Clause, Apache-2.0, dependency licenses |
@@ -98,10 +94,7 @@ are ported from Microsoft's markitdown-mcp 0.0.1a8 (MIT).
 | rich-rst | 2.0.2 | MIT |
 | rpds-py | 2026.6.3 | MIT |
 | soupsieve | 4.1.3 | MIT |
-| SpeechRecognition | 3.17.0 | BSD-3-Clause |
 | sse-starlette | 3.4.5 | BSD-3-Clause |
-| standard-aifc | 3.13.0 | Python Software Foundation License |
-| standard-chunk | 3.13.0 | Python Software Foundation License |
 | starlette | 1.3.1 | BSD-3-Clause |
 | sympy | 1.14.0 | BSD License |
 | truststore | 0.10.5 | MIT |

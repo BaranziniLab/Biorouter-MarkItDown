@@ -102,16 +102,12 @@ class Guards(unittest.TestCase):
         self.assertIn("loopback", str(caught.exception))
         self.assertEqual(session.get.call_count, 1)
 
-    def test_audio_transcription_is_off_unless_enabled(self):
-        self.assertIs(audio_converter.transcribe_audio, server._transcribe_only_when_enabled)
-        with mock.patch.dict(os.environ, {}, clear=False):
-            os.environ.pop(server.AUDIO_ENV, None)
-            with self.assertRaises(MissingDependencyException):
-                audio_converter.transcribe_audio(io.BytesIO(b""), audio_format="wav")
-        with mock.patch.dict(os.environ, {server.AUDIO_ENV: "google"}):
-            with mock.patch.object(server, "_original_transcribe", return_value="hello") as original:
-                self.assertEqual(audio_converter.transcribe_audio(io.BytesIO(b""), audio_format="wav"), "hello")
-                original.assert_called_once()
+    def test_audio_is_never_transcribed(self):
+        # 0.3.0 removed the opt-in; tests/test_dependency_set.py checks that the
+        # speech packages are not installed and that the old switch does nothing.
+        self.assertIs(audio_converter.transcribe_audio, server._never_transcribe)
+        with self.assertRaises(MissingDependencyException):
+            audio_converter.transcribe_audio(io.BytesIO(b""), audio_format="wav")
 
     def test_input_size_cap(self):
         with tempfile.TemporaryDirectory() as tmp:

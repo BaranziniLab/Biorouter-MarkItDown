@@ -1,11 +1,46 @@
 MarkItDownAgent
 Copyright 2026 Baranzini Lab, University of California, San Francisco
 
-Licensed under the Apache License, Version 2.0.
+MarkItDownAgent's own code is licensed under the Apache License, Version 2.0
+(see LICENSE). The error messages of its convert_to_markdown tool are ported
+from Microsoft's markitdown-mcp 0.0.1a8 (https://github.com/microsoft/markitdown,
+packages/markitdown-mcp), Copyright (c) Microsoft Corporation, licensed under
+the MIT License, whose text follows below. The bundle is therefore licensed
+under Apache-2.0 AND MIT.
 
 MarkItDownAgent runs Microsoft MarkItDown 0.1.9
 (https://github.com/microsoft/markitdown), Copyright (c) Microsoft
-Corporation, licensed under the MIT License, which uv installs from PyPI.
-The convert_to_markdown tool follows Microsoft's markitdown-mcp 0.0.1a8
-(MIT), whose error messages it ports. THIRD-PARTY-NOTICES.md lists every
-installed package and its licence.
+Corporation, licensed under the same MIT License, which uv installs from PyPI
+with only the extras pptx, docx, xlsx, xls, pdf, outlook and
+youtube-transcription. MarkItDown 0.1.9 includes omml.py and latex_dict.py
+adapted from dwml (https://github.com/xiilei/dwml), licensed under the Apache
+License, Version 2.0. Adam Fourney is the listed author of both markitdown and
+markitdown-mcp.
+THIRD-PARTY-NOTICES.md lists every installed package and its licence.
+
+------------------------------------------------------------------------------
+Microsoft's MIT License, for markitdown and markitdown-mcp, as in
+https://github.com/microsoft/markitdown/blob/v0.1.9/LICENSE
+------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE

@@ -2,16 +2,19 @@
 
 The tool is shaped like Microsoft's own markitdown-mcp server
 (``convert_to_markdown(uri)``, its error messages ported from markitdown-mcp
-0.0.1a8, MIT) and runs on the ``markitdown[all]`` library, with four changes
-for Biorouter:
+0.0.1a8, MIT; NOTICE carries the licence text) and runs on the markitdown
+library installed with only the extras for the formats this extension
+documents (pptx, docx, xlsx, xls, pdf, outlook and youtube-transcription), with
+four changes for Biorouter:
 
 * **Fetching stays off this machine's own services.** An http or https URI is
   fetched by hand, redirects included, and refused when its host resolves to a
   loopback, link-local (cloud metadata), unspecified or multicast address, so a
   document cannot steer the extension at a local service.
-* **Audio stays here.** MarkItDown transcribes speech by sending the audio to
-  Google's Web Speech API. That is off unless MARKITDOWN_AUDIO_TRANSCRIPTION is
-  set to ``google``; without it, audio gives its metadata only.
+* **Audio stays here.** MarkItDown's speech transcription sends the recording
+  to Google's Web Speech API, so its packages are not installed and the
+  transcription function is replaced by a refusal as well. Audio gives its
+  metadata only.
 * **Plugins stay off.** Third-party MarkItDown plugins are never loaded.
 * **Sizes are capped.** Input over MARKITDOWN_MAX_INPUT_MB (100 by default) is
   refused and output is cut at 1,000,000 characters, with a note.
@@ -41,7 +44,6 @@ from pydantic import Field
 from markitdownagent import __version__
 
 LOG_LEVEL_ENV = "MARKITDOWN_LOG_LEVEL"
-AUDIO_ENV = "MARKITDOWN_AUDIO_TRANSCRIPTION"
 MAX_INPUT_ENV = "MARKITDOWN_MAX_INPUT_MB"
 MAX_OUTPUT_CHARS = 1_000_000
 MAX_REDIRECTS = 5
@@ -53,24 +55,29 @@ INSTRUCTIONS = (
     "MarkItDownAgent converts one document to Markdown with Microsoft MarkItDown. Use it for formats "
     "Biorouter's built-in tools do not read: PowerPoint (.pptx), EPUB, Outlook .msg, old Excel .xls, "
     "Jupyter notebooks, ZIP archives (each file inside is converted), images (metadata; EXIF needs "
-    "exiftool installed), audio (metadata; speech transcription only when the person has turned it "
-    "on), YouTube pages (transcript), RSS and Wikipedia pages. For PDF, Word, Excel and HTML the "
+    "exiftool installed), audio (metadata only; speech is never transcribed), YouTube pages "
+    "(transcript), RSS and Wikipedia pages. For PDF, Word, Excel and HTML the "
     "built-in Web & Documents tools usually serve as well. Pass a local path or a file:, data:, "
     "http: or https: URI. Addresses on this machine and link-local addresses are refused."
 )
 
-_original_transcribe = _audio_converter.transcribe_audio
 
+def _never_transcribe(file_stream: Any, **kwargs: Any) -> str:
+    """Refuse speech transcription, always.
 
-def _transcribe_only_when_enabled(file_stream: Any, **kwargs: Any) -> str:
-    if os.environ.get(AUDIO_ENV, "").strip().lower() != "google":
-        raise MissingDependencyException("audio transcription is off")
-    return _original_transcribe(file_stream, **kwargs)
+    The dependency set already leaves MarkItDown without its speech packages
+    (tests/test_dependency_set.py checks the lock and the environment). This
+    refusal stays as a second wall, in case someone installs them into the
+    extension's environment by hand.
+    """
+
+    raise MissingDependencyException("MarkItDownAgent does not transcribe speech")
 
 
 # MarkItDown's AudioConverter skips transcription when this raises
-# MissingDependencyException; tests/test_conversion.py pins that behaviour.
-_audio_converter.transcribe_audio = _transcribe_only_when_enabled
+# MissingDependencyException and keeps the metadata; tests/test_conversion.py
+# pins that behaviour.
+_audio_converter.transcribe_audio = _never_transcribe
 
 
 def _max_input_bytes() -> int:
