@@ -32,10 +32,15 @@ def _normalise(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
 
-def table_rows() -> list[dict[str, str]]:
-    """The package table of THIRD-PARTY-NOTICES.md, one dict per row, keyed by header."""
+def table_rows(text: str | None = None) -> list[dict[str, str]]:
+    """The package table of THIRD-PARTY-NOTICES.md (or of text), one dict per row, keyed by header.
 
-    lines = [line for line in (ROOT / "THIRD-PARTY-NOTICES.md").read_text(encoding="utf-8").splitlines() if line.startswith("| ")]
+    Every cell is stripped, and the header and separator rows are not rows.
+    """
+
+    if text is None:
+        text = (ROOT / "THIRD-PARTY-NOTICES.md").read_text(encoding="utf-8")
+    lines = [line for line in text.splitlines() if line.startswith("| ")]
     if len(lines) < 2:
         return []
     header = [cell.strip() for cell in lines[0].strip("|").split("|")]
