@@ -164,6 +164,39 @@ The release workflow publishes a pushed `vX.Y.Z` tag that equals the manifest ve
   `omml.py` and `latex_dict.py` are adapted from it.
 - The wrapper is in-house: Baranzini Lab, University of California, San Francisco.
 
+## Provenance and credits
+
+Runs MarkItDown 0.1.9 by Microsoft Corporation (MIT); extension by the Baranzini Lab.
+
+The program below does the work; the Baranzini Lab wrote the extension around it.
+
+### Sources
+
+| Source | Version or commit | Licence | Credit and people | Use and what |
+| --- | --- | --- | --- | --- |
+| [MarkItDown](https://github.com/microsoft/markitdown) | version 0.1.9 | MIT | Microsoft Corporation | installed as a dependency and launched at run time: Python dependency, installed when the extension first starts, with only the extras docx, outlook, pdf, pptx, xls, xlsx and youtube-transcription; the extension runs it to convert each file |
+| [markitdown-mcp](https://github.com/microsoft/markitdown) | version 0.0.1a8 | MIT | Microsoft Corporation | text copied: convert_to_markdown ports its error messages |
+| [fastmcp](https://github.com/PrefectHQ/fastmcp) | version 4.2.4 | Apache-2.0 | Prefect | installed as a dependency: Python dependency (fastmcp\>=4.0,\<5, locked at 4.2.4): the MCP server framework the extension runs on |
+| [requests](https://github.com/psf/requests) | version 2.34.2 | Apache-2.0 | Kenneth Reitz | installed as a dependency: Python dependency (requests\>=2.32,\<3, locked at 2.34.2): the HTTP session the extension hands MarkItDown, which fetches web addresses through it |
+| [Pydantic](https://github.com/pydantic/pydantic) | version 2.13.4 | MIT | Pydantic Services Inc. and individual contributors | installed as a dependency: Python dependency: the Field descriptions of convert_to_markdown's arguments; FastMCP installs it |
+| [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) | version 2.3.0 | MIT | Anthropic, PBC | installed as a dependency: Python dependency: the MCP types (mcp.types) the tool's annotations are built from; FastMCP installs it |
+
+Changes for Biorouter: Packaging only: the lab wrote MarkItDown for Biorouter (launcher, policy and packaging) around the program.
+
+### Earlier versions
+
+| Idea | Credit and people | What it shaped | Citation |
+| --- | --- | --- | --- |
+| [Scientific Agent Skills](https://github.com/K-Dense-AI/scientific-agent-skills) | K-Dense Inc. | the choice of service for version 0.1.0 followed K-Dense's skill list one for one (its markitdown skill) | Timothy Kassis, Vinayak Agarwal, Yuhuan He, Darshil Patel and Aubrey M. Brueckner. Scientific Agent Skills: A Library of Procedural Knowledge for Research Agents. arXiv:2609.00065 (2026). doi:10.48550/arXiv.2609.00065 |
+
+### Contributors
+
+- Wanjun Gu, Baranzini Lab, UCSF: author
+
+The copyright lines and licences of the components above are in `NOTICE`.
+
+Curated and organized by Wanjun Gu, Baranzini Lab, UCSF.
+
 ## License
 
 Apache-2.0 AND MIT. MarkItDownAgent's own code is Apache-2.0 (`LICENSE`). The error

@@ -1,20 +1,69 @@
-MarkItDownAgent
+MarkItDown for Biorouter
 Copyright 2026 Baranzini Lab, University of California, San Francisco
 
-MarkItDownAgent's own code is licensed under the Apache License, Version 2.0
+Licensed under the Apache License, Version 2.0, apart from the error messages
+described below, which are licensed under the MIT License. The bundle is
+therefore licensed under Apache-2.0 AND MIT.
+
+The Baranzini Lab's code for MarkItDown for Biorouter is licensed under the Apache License, Version 2.0
 (see LICENSE). The error messages of its convert_to_markdown tool are ported
 from Microsoft's markitdown-mcp 0.0.1a8 (https://github.com/microsoft/markitdown,
 packages/markitdown-mcp), Copyright (c) Microsoft Corporation, licensed under
-the MIT License, whose text follows below. The bundle is therefore licensed
-under Apache-2.0 AND MIT.
+the MIT License, whose text follows below.
 
-MarkItDownAgent runs Microsoft MarkItDown 0.1.9
-(https://github.com/microsoft/markitdown), Copyright (c) Microsoft
-Corporation, licensed under the same MIT License, which uv installs from PyPI
-with only the extras pptx, docx, xlsx, xls, pdf, outlook and
-youtube-transcription. MarkItDown 0.1.9 includes omml.py and latex_dict.py
-adapted from dwml (https://github.com/xiilei/dwml), licensed under the Apache
-License, Version 2.0.
+Components
+
+This extension copies from, bundles, launches or depends on the components
+below, as each one's first line says. Each keeps its own copyright and licence.
+
+* MarkItDown, version 0.1.9, installed as a dependency and launched at run time
+  https://github.com/microsoft/markitdown
+  Copyright (c) Microsoft Corporation.
+  Licence: MIT
+  Credit: Microsoft Corporation
+  Python dependency, installed when the extension first starts, with only the extras docx, outlook, pdf, pptx, xls, xlsx and youtube-transcription; the extension runs it to convert each file
+
+* markitdown-mcp, version 0.0.1a8, text copied
+  https://github.com/microsoft/markitdown
+  Copyright (c) Microsoft Corporation.
+  Licence: MIT
+  Credit: Microsoft Corporation
+  convert_to_markdown ports its error messages
+
+* fastmcp, version 4.2.4, installed as a dependency
+  https://github.com/PrefectHQ/fastmcp
+  Copyright: no copyright line recorded
+  Licence: Apache-2.0
+  Credit: Prefect
+  Python dependency (fastmcp>=4.0,<5, locked at 4.2.4): the MCP server framework the extension runs on
+
+* requests, version 2.34.2, installed as a dependency
+  https://github.com/psf/requests
+  Copyright 2019 Kenneth Reitz
+  Licence: Apache-2.0
+  Credit: Kenneth Reitz
+  Python dependency (requests>=2.32,<3, locked at 2.34.2): the HTTP session the extension hands MarkItDown, which fetches web addresses through it
+
+* Pydantic, version 2.13.4, installed as a dependency
+  https://github.com/pydantic/pydantic
+  Copyright (c) 2017 to present Pydantic Services Inc. and individual contributors.
+  Licence: MIT
+  Credit: Pydantic Services Inc. and individual contributors
+  Python dependency: the Field descriptions of convert_to_markdown's arguments; FastMCP installs it
+
+* MCP Python SDK, version 2.3.0, installed as a dependency
+  https://github.com/modelcontextprotocol/python-sdk
+  Copyright (c) 2024 Anthropic, PBC
+  Licence: MIT
+  Credit: Anthropic, PBC
+  Python dependency: the MCP types (mcp.types) the tool's annotations are built from; FastMCP installs it
+
+MarkItDown 0.1.9 includes omml.py and latex_dict.py adapted from dwml
+(https://github.com/xiilei/dwml), licensed under the Apache License, Version 2.0.
+
+Copied text
+
+The bundle carries text from the source below, under its licence.
 
 Credits, as microsoft/markitdown publishes them: Adam Fourney is the listed
 author of both markitdown and markitdown-mcp. MarkItDown 0.1.9's PDF converter
@@ -54,3 +103,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE
+
+------------------------------------------------------------------------------
+
+Sources, data and services, and the people behind them: the "Provenance and
+credits" section of README.md.
+
+Curated and organized by Wanjun Gu, Baranzini Lab, UCSF.
