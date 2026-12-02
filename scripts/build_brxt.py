@@ -20,8 +20,8 @@ HTTP targets. It refuses unless:
   file, so a dropped skill would keep its old text forever);
 * the server starts over stdio and lists exactly the pinned tool set in
   tests/expected_tools.json, and manifest.tools_count is its size;
-* with --previous, the name and repository are unchanged and the version moved
-  forward.
+* with --previous, the name is unchanged and the version moved forward.
+  The repository is unchanged except for the MarkItDown 0.3.1 to 0.3.3 rename.
 
 The bundle is built from an explicit allowlist with fixed timestamps, so the
 same tree always gives the same bytes.
@@ -169,7 +169,17 @@ def check(root: Path, previous: Optional[Path] = None, *, probe: bool = True) ->
             previous_manifest = json.loads(archive.read("manifest.json"))
         if previous_manifest.get("name") != name:
             raise Refused("the manifest name changed since the previous release.")
-        if previous_manifest.get("repository") != manifest["repository"]:
+        previous_repository = previous_manifest.get("repository")
+        repository = manifest["repository"]
+        if previous_repository != repository and (
+            name, previous_manifest.get("version"), version, previous_repository, repository
+        ) != (
+            "markitdownagent",
+            "0.3.1",
+            "0.3.3",
+            "https://github.com/BaranziniLab/MarkItDownAgent",
+            "https://github.com/BaranziniLab/biorouter-markitdown",
+        ):
             raise Refused("the manifest repository changed since the previous release.")
         previous_version = str(previous_manifest.get("version", "0.0.0"))
         previous_core = re.match(r"\d+\.\d+\.\d+", previous_version)
