@@ -48,7 +48,7 @@ MAX_INPUT_ENV = "MARKITDOWN_MAX_INPUT_MB"
 MAX_OUTPUT_CHARS = 1_000_000
 MAX_REDIRECTS = 5
 TIMEOUT = (15, 120)
-USER_AGENT = f"MarkItDownAgent/{__version__} (Biorouter extension; https://github.com/BaranziniLab/MarkItDownAgent)"
+USER_AGENT = f"biorouter-markitdown/{__version__} (Biorouter extension; https://github.com/BaranziniLab/biorouter-markitdown)"
 logger = logging.getLogger("markitdownagent")
 
 INSTRUCTIONS = (
