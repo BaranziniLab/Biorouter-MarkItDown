@@ -9,7 +9,7 @@ Biorouter's built-in tools do not read: PowerPoint, EPUB, Outlook `.msg`, old Ex
 transcripts, RSS and Wikipedia pages. Word, PDF, Excel, HTML, CSV, JSON and XML
 work too.
 
-Current version: **0.3.2**
+Current version: **0.3.3**
 
 This is a Biorouter extension (a `.brxt` bundle). Install it from BAAM in Biorouter,
 or from a file:
@@ -18,10 +18,11 @@ or from a file:
 biorouter extension install dist/markitdownagent.brxt
 ```
 
-## What changed in 0.3.2
+## What changed in 0.3.3
 
-0.3.2 changes the README, the repository name and the User-Agent header.
-The tool, its limits and every runtime package stay as they were.
+The 0.3.3 release accepts the approved repository rename when checking upgrades
+from 0.3.1. The v0.3.2 tag did not produce a release. The changes from that tag
+include:
 
 - **New repository name.** The repository is now `biorouter-markitdown`. The old
   address, `BaranziniLab/Biorouter-MarkItDown` (and `MarkItDownAgent` before it),

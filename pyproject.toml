@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "markitdownagent"
-version = "0.3.2"
+version = "0.3.3"
 description = "Convert PowerPoint, EPUB, Outlook, ZIP, image, audio and other documents to Markdown with Microsoft MarkItDown 0.1.9."
 readme = "README.md"
 # Our code is Apache-2.0; the ported markitdown-mcp error messages are MIT (see NOTICE).
