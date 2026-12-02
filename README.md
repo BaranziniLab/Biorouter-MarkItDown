@@ -1,4 +1,6 @@
-# MarkItDownAgent
+# MarkItDown for Biorouter
+
+A Biorouter extension for MarkItDown.
 
 Convert documents to Markdown with Microsoft
 [MarkItDown](https://github.com/microsoft/markitdown) 0.1.9, for the formats
@@ -7,7 +9,7 @@ Biorouter's built-in tools do not read: PowerPoint, EPUB, Outlook `.msg`, old Ex
 transcripts, RSS and Wikipedia pages. Word, PDF, Excel, HTML, CSV, JSON and XML
 work too.
 
-Current version: **0.3.1**
+Current version: **0.3.2**
 
 This is a Biorouter extension (a `.brxt` bundle). Install it from BAAM in Biorouter,
 or from a file:
@@ -16,11 +18,18 @@ or from a file:
 biorouter extension install dist/markitdownagent.brxt
 ```
 
-## What changed since 0.3.1 (Unreleased)
+## What changed in 0.3.2
 
-These changes ship with the next patch release. The server and every runtime
-package stay as they were.
+0.3.2 changes the README, the repository name and the User-Agent header.
+The tool, its limits and every runtime package stay as they were.
 
+- **New repository name.** The repository is now `biorouter-markitdown`. The old
+  address, `BaranziniLab/Biorouter-MarkItDown` (and `MarkItDownAgent` before it),
+  still redirects. The manifest and the User-Agent header the server sends name the
+  new address, and the header's product name is now `biorouter-markitdown`.
+- **Product name.** This README calls the extension MarkItDown for Biorouter.
+  The extension id (`markitdownagent`), the BAAM entry and the bundle file names
+  are unchanged.
 - **The notices check can fail.** The test that `THIRD-PARTY-NOTICES.md` lists no
   refused package kept the spaces around each table cell, so no row could ever match
   PyMuPDF or a removed speech or Azure package, and it passed whatever the table held.
@@ -199,7 +208,7 @@ Curated and organized by Wanjun Gu, Baranzini Lab, UCSF.
 
 ## License
 
-Apache-2.0 AND MIT. MarkItDownAgent's own code is Apache-2.0 (`LICENSE`). The error
+Apache-2.0 AND MIT. MarkItDown for Biorouter's own code is Apache-2.0 (`LICENSE`). The error
 messages of `convert_to_markdown` are ported from Microsoft's markitdown-mcp 0.0.1a8
 (MIT, Copyright (c) Microsoft Corporation), and `NOTICE` carries that licence text.
 MarkItDown itself is MIT; `THIRD-PARTY-NOTICES.md` lists every package `uv.lock`
