@@ -11,7 +11,8 @@ package declares.
 Microsoft MarkItDown is MIT (Copyright (c) Microsoft Corporation; `NOTICE` credits
 its people). It is installed as
 `markitdown[docx,outlook,pdf,pptx,xls,xlsx,youtube-transcription]==0.1.9`,
-only the extras for the formats this extension documents. MarkItDown 0.1.9 includes
+with the extension's pinned extras. The YouTube converter is disabled in the tool.
+MarkItDown 0.1.9 includes
 `omml.py` and `latex_dict.py`, adapted from dwml (https://github.com/xiilei/dwml,
 Apache-2.0).
 

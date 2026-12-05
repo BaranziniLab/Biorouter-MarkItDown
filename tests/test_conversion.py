@@ -6,7 +6,6 @@ import os
 import sys
 import tempfile
 import unittest
-import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -14,11 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from fastmcp import Client  # noqa: E402
-from fastmcp.exceptions import ToolError  # noqa: E402
 from markitdown._exceptions import MissingDependencyException  # noqa: E402
 import markitdown.converters._audio_converter as audio_converter  # noqa: E402
 
-from markitdownagent import server  # noqa: E402
+from markitdownagent import inputs, server  # noqa: E402
 
 
 def make_pptx(path: Path) -> None:
@@ -47,8 +45,9 @@ class Conversions(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             deck = Path(tmp) / "readout.pptx"
             make_pptx(deck)
-            by_path = asyncio.run(call(str(deck)))
-            by_uri = asyncio.run(call(deck.as_uri()))
+            with mock.patch.dict(os.environ, {inputs.ROOTS_ENV: tmp}):
+                by_path = asyncio.run(call(str(deck)))
+                by_uri = asyncio.run(call(deck.as_uri()))
         for result in (by_path, by_uri):
             self.assertFalse(result.is_error, text(result))
             body = text(result)
@@ -56,19 +55,9 @@ class Conversions(unittest.TestCase):
             self.assertIn("42 of 60 participants", body)
             self.assertIn("MRI substudy", body)
 
-    def test_zip_converts_each_member(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            archive = Path(tmp) / "bundle.zip"
-            with zipfile.ZipFile(archive, "w") as z:
-                z.writestr("table.csv", "gene,log2fc\nMBP,1.8\nPLP1,2.1\n")
-                z.writestr("readme.txt", "Oligodendrocyte markers")
-            result = asyncio.run(call(str(archive)))
-        self.assertFalse(result.is_error, text(result))
-        self.assertIn("PLP1", text(result))
-        self.assertIn("Oligodendrocyte markers", text(result))
-
     def test_missing_file_is_an_error(self):
-        result = asyncio.run(call("/nonexistent/definitely/missing.pptx"))
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {inputs.ROOTS_ENV: tmp}):
+            result = asyncio.run(call(str(Path(tmp) / "missing.pptx")))
         self.assertTrue(result.is_error)
         self.assertIn("No file", text(result))
 
@@ -79,29 +68,6 @@ class Conversions(unittest.TestCase):
 
 
 class Guards(unittest.TestCase):
-    def test_local_and_link_local_addresses_are_refused(self):
-        for address in ("127.0.0.1", "::1", "169.254.169.254", "fe80::1%lo0", "0.0.0.0", "::ffff:127.0.0.1", "224.0.0.1"):
-            self.assertIsNotNone(server.refused_address(address), address)
-        for address in ("8.8.8.8", "10.1.2.3", "2606:4700::1111"):
-            self.assertIsNone(server.refused_address(address), address)
-
-    def test_loopback_url_is_refused_before_any_request(self):
-        result = asyncio.run(call("http://127.0.0.1:9/secret"))
-        self.assertTrue(result.is_error)
-        self.assertIn("loopback", text(result))
-        result = asyncio.run(call("http://localhost:9/secret"))
-        self.assertTrue(result.is_error)
-
-    def test_a_redirect_to_loopback_is_refused(self):
-        hop = mock.Mock(is_redirect=True, is_permanent_redirect=False, headers={"location": "http://127.0.0.1/admin"})
-        session = mock.Mock()
-        session.get.return_value = hop
-        with mock.patch.object(server.socket, "getaddrinfo", side_effect=lambda host, port: [(0, 0, 0, "", ("93.184.216.34" if host == "public.example" else host, port))]):
-            with self.assertRaises(ToolError) as caught:
-                server.fetch("https://public.example/doc", session)
-        self.assertIn("loopback", str(caught.exception))
-        self.assertEqual(session.get.call_count, 1)
-
     def test_audio_is_never_transcribed(self):
         # 0.3.0 removed the opt-in; tests/test_dependency_set.py checks that the
         # speech packages are not installed and that the old switch does nothing.
@@ -113,7 +79,7 @@ class Guards(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             big = Path(tmp) / "big.txt"
             big.write_bytes(b"x" * (2 * 1024 * 1024))
-            with mock.patch.dict(os.environ, {server.MAX_INPUT_ENV: "1"}):
+            with mock.patch.dict(os.environ, {inputs.MAX_INPUT_ENV: "1", inputs.ROOTS_ENV: tmp}):
                 result = asyncio.run(call(str(big)))
         self.assertTrue(result.is_error)
         self.assertIn("limit", text(result))

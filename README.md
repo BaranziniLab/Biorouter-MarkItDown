@@ -5,11 +5,10 @@ A Biorouter extension for MarkItDown.
 Convert documents to Markdown with Microsoft
 [MarkItDown](https://github.com/microsoft/markitdown) 0.1.9, for the formats
 Biorouter's built-in tools do not read: PowerPoint, EPUB, Outlook `.msg`, old Excel
-`.xls`, Jupyter notebooks, ZIP archives, images and audio (metadata), YouTube
-transcripts, RSS and Wikipedia pages. Word, PDF, Excel, HTML, CSV, JSON and XML
-work too.
+`.xls`, Jupyter notebooks, WAV metadata, and RSS. Word, PDF, Excel, HTML
+(including Wikipedia pages), CSV, JSON and XML work too.
 
-Current version: **0.3.3**
+Current version: **0.3.4**
 
 This is a Biorouter extension (a `.brxt` bundle). Install it from BAAM in Biorouter,
 or from a file:
@@ -17,6 +16,14 @@ or from a file:
 ```bash
 biorouter extension install dist/markitdownagent.brxt
 ```
+
+## What changed in 0.3.4
+
+Local documents require an explicitly approved directory. Each HTTP redirect
+is resolved and checked before connecting directly to the checked address.
+The tool caps local reads, downloads, data URIs and ZIP-based document
+containers. Standalone ZIP and YouTube transcript conversion are disabled.
+WAV metadata is read in process, and the tool skips image metadata and ExifTool.
 
 ## What changed in 0.3.3
 
@@ -103,10 +110,9 @@ MarkItDown 0.1.9 is installed as
 | `xls` | old Excel `.xls` | pandas, xlrd |
 | `pdf` | PDF | pdfminer.six, pdfplumber |
 | `outlook` | Outlook `.msg` | olefile |
-| `youtube-transcription` | YouTube transcripts | youtube-transcript-api |
+| `youtube-transcription` | Installed for lock compatibility. Disabled in the tool. | youtube-transcript-api |
 
-EPUB, Jupyter notebooks, ZIP archives, HTML, RSS, Wikipedia, CSV, JSON, XML and image
-and audio metadata need no extra. Not installed: `audio-transcription` (speech sent to
+EPUB, Jupyter notebooks, HTML, RSS, CSV, JSON, XML and WAV metadata need no extra. Not installed: `audio-transcription` (speech sent to
 Google), `az-doc-intel` and `az-content-understanding` (Azure cloud converters), and
 PyMuPDF (AGPL).
 
@@ -116,33 +122,38 @@ PyMuPDF (AGPL).
 `https:` URI, and returns Markdown. It is marked read only, so Biorouter's Smart
 approval runs it without asking.
 
-## What it will not do
+## Input boundaries
 
-- **Reach this machine's services.** An `http` or `https` URI is fetched with every
-  redirect checked by hand, and refused when its host resolves to a loopback,
-  link-local (cloud metadata), unspecified or multicast address. Proxy settings and
-  `.netrc` credentials from the environment are not used.
-- **Send audio away.** MarkItDown's speech transcription sends the recording to
-  Google's Web Speech API, so its packages are not installed and the server refuses
-  it too. Audio gives its metadata only, and no setting turns transcription on.
-- **Use cloud converters.** MarkItDown's Azure Document Intelligence and Content
-  Understanding converters are not installed.
-- **Load plugins.** Third-party MarkItDown plugins are never loaded.
-- **Read without limit.** Input over `MARKITDOWN_MAX_INPUT_MB` (100 by default) is
-  refused and output is cut at 1,000,000 characters.
-
-Image and audio metadata come from `exiftool` when it is installed in a standard
-location (or `EXIFTOOL_PATH` names it), as MarkItDown does on its own.
+- Local paths and file URIs require a directory listed in `MARKITDOWN_ALLOWED_ROOTS`.
+  With the setting unset, local file reads are disabled. The tool refuses
+  filesystem roots, the home directory and its parents as approved roots, as
+  well as hidden paths and named credential directories. A file must resolve
+  within an approved directory and be a regular file with one hard link.
+- HTTP and HTTPS use direct connections to checked public unicast addresses.
+  Every redirect is checked again, up to five redirects. HTTPS verifies the
+  original hostname for each hop. The fetcher uses no proxy or ambient
+  credentials and requests uncompressed HTTP bodies. Socket timeouts apply to
+  individual connections and reads.
+- The input limit applies to bytes read or downloaded and to the encoded and
+  decoded data URI. DOCX, PPTX, XLSX and EPUB containers also share the
+  expanded-byte limit and permit at most 2,048 ZIP members. Standalone ZIP
+  archives are refused. Output is cut at 1,000,000 characters.
+- The converter receives bounded bytes and format hints. This tool does not
+  enable third-party plugins, YouTube transcripts, speech transcription,
+  cloud converters or ExifTool. WAV metadata comes from Python's WAV reader.
 
 ## Requirements
 
 Python 3.11 to 3.13 (uv provides one if needed). MarkItDown's file-type detection
 needs ONNX Runtime, which publishes wheels for macOS 13 or later, Linux and Windows.
+Local reads require POSIX directory handles and symlink protection. Public URLs
+and data URIs remain available on other platforms.
 
 ## Settings
 
 | Variable | Required | Secret | Purpose |
 | --- | --- | --- | --- |
+| `MARKITDOWN_ALLOWED_ROOTS` | no | no | Absolute paths to approved local document directories, separated by `:` on macOS and Linux. Set this in the extension's environment. |
 | `MARKITDOWN_MAX_INPUT_MB` | no | no | Largest document to read or download, in MB (100) |
 | `MARKITDOWN_LOG_LEVEL` | no | no | Logging level |
 
@@ -150,7 +161,8 @@ needs ONNX Runtime, which publishes wheels for macOS 13 or later, Linux and Wind
 
 ```bash
 uv sync --locked
-uv run python -m unittest discover -s tests -v   # BRXT_OFFLINE=1 skips the web test
+PYTHONPATH=src python3 -m unittest discover -s tests -p test_inputs.py -v
+uv run python -m unittest discover -s tests -v   # includes pinned converter integration tests
 uv run python scripts/third_party_notices.py      # after any uv lock; reads PyPI for packages not installed here
 uv run python scripts/build_brxt.py --previous previous/markitdownagent.brxt
 ```
@@ -184,10 +196,10 @@ The program below does the work; the Baranzini Lab wrote the extension around it
 
 | Source | Version or commit | Licence | Credit and people | Use and what |
 | --- | --- | --- | --- | --- |
-| [MarkItDown](https://github.com/microsoft/markitdown) | version 0.1.9 | MIT | Microsoft Corporation | installed as a dependency and launched at run time: Python dependency, installed when the extension first starts, with only the extras docx, outlook, pdf, pptx, xls, xlsx and youtube-transcription; the extension runs it to convert each file |
+| [MarkItDown](https://github.com/microsoft/markitdown) | version 0.1.9 | MIT | Microsoft Corporation | installed as a dependency and launched at run time: Python dependency, installed when the extension first starts, with only the extras docx, outlook, pdf, pptx, xls, xlsx and youtube-transcription; the extension runs its registered stream converters |
 | [markitdown-mcp](https://github.com/microsoft/markitdown) | version 0.0.1a8 | MIT | Microsoft Corporation | text copied: convert_to_markdown ports its error messages |
 | [fastmcp](https://github.com/PrefectHQ/fastmcp) | version 4.2.4 | Apache-2.0 | Prefect | installed as a dependency: Python dependency (fastmcp\>=4.0,\<5, locked at 4.2.4): the MCP server framework the extension runs on |
-| [requests](https://github.com/psf/requests) | version 2.34.2 | Apache-2.0 | Kenneth Reitz | installed as a dependency: Python dependency (requests\>=2.32,\<3, locked at 2.34.2): the HTTP session the extension hands MarkItDown, which fetches web addresses through it |
+| [requests](https://github.com/psf/requests) | version 2.34.2 | Apache-2.0 | Kenneth Reitz | installed as a dependency: Python dependency (requests\>=2.32,\<3, locked at 2.34.2): installed for the pinned MarkItDown dependency. The extension fetches public URLs with Python's HTTP client |
 | [Pydantic](https://github.com/pydantic/pydantic) | version 2.13.4 | MIT | Pydantic Services Inc. and individual contributors | installed as a dependency: Python dependency: the Field descriptions of convert_to_markdown's arguments; FastMCP installs it |
 | [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) | version 2.3.0 | MIT | Anthropic, PBC | installed as a dependency: Python dependency: the MCP types (mcp.types) the tool's annotations are built from; FastMCP installs it |
 

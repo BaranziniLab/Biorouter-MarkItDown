@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 jobs:
-  repository-checks:
+  test:
     strategy:
       fail-fast: false
       matrix:
@@ -21,17 +21,32 @@ jobs:
     env:
       BIOROUTER_DISABLE_KEYRING: "true"
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
-          persist-credentials: false
-      - name: Verify the checkout matches the workflow commit
-        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - name: Check repository identity with runner Python
+          version: "0.13.9"
+      - name: The lock matches pyproject.toml
+        run: uv lock --check
+      - name: First-party input, tool binding and bundle contract tests
+        env:
+          PYTHONPATH: src
         run: |
-          python3 -I -B -c 'import sys; sys.exit(0 if sys.version_info >= (3, 11) else "Python 3.11 or newer is required")'
-          python3 -I -B -m unittest discover -s tests -p test_repository_rename.py -v
+          uv run --no-project --python 3.13 python -m unittest discover -s tests -p 'test_inputs.py' -v
+          uv run --no-project --python 3.13 python -m unittest discover -s tests -p 'test_wrapper_binding.py' -v
+          uv run --no-project --python 3.13 python -m unittest discover -s tests -p 'test_repository_rename.py' -v
+      - name: Build the bundle from reviewed sources
+        run: |
+          uv run --no-project --python 3.13 python - <<'PY'
+          import sys
+          sys.path.insert(0, "scripts")
+          import build_brxt
 
-  test:
+          manifest, files = build_brxt.check(build_brxt.ROOT, probe=False)
+          _, _, digest = build_brxt.build(build_brxt.ROOT, build_brxt.ROOT / "dist", files, manifest)
+          print(f"Bundle SHA-256 {digest}")
+          PY
+
+  full-runtime:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_full_tests }}
     strategy:
       fail-fast: false

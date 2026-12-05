@@ -46,7 +46,7 @@ from fastmcp import Client  # noqa: E402
 from markitdown._exceptions import MissingDependencyException  # noqa: E402
 import markitdown.converters._audio_converter as audio_converter  # noqa: E402
 
-from markitdownagent import server  # noqa: E402
+from markitdownagent import inputs, server  # noqa: E402
 from test_licences import table_rows  # noqa: E402
 
 # The MarkItDown extras for the formats this extension documents.
@@ -290,11 +290,12 @@ class TranscriptionRemoved(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             clip = Path(tmp) / "clip.wav"
             _silent_wav(clip)
-            with mock.patch.dict(os.environ, {SWITCH: "google"}):
+            with mock.patch.dict(os.environ, {SWITCH: "google", inputs.ROOTS_ENV: tmp}):
                 result = asyncio.run(call(str(clip)))
         body = "\n".join(getattr(part, "text", "") for part in result.content)
         self.assertFalse(result.is_error, body)
         self.assertNotIn("Transcript", body)
+        self.assertIn("Sample rate: 8000 Hz", body)
 
     def test_manifest_has_no_transcription_setting(self):
         manifest = _manifest()
