@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      run_full_tests:
+        description: Install the locked dependencies, run functional tests, and build the bundle
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -13,6 +18,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      BIOROUTER_DISABLE_KEYRING: "true"
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
@@ -38,3 +45,27 @@ jobs:
           _, _, digest = build_brxt.build(build_brxt.ROOT, build_brxt.ROOT / "dist", files, manifest)
           print(f"Bundle SHA-256 {digest}")
           PY
+
+  full-runtime:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.run_full_tests }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Verify the checkout matches the workflow commit
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.9"
+      - name: The lock matches pyproject.toml
+        run: uv lock --check
+      - run: uv sync --locked --python 3.13
+      - name: Contract and functional tests
+        run: uv run python -m unittest discover -s tests -v
+      - name: Build the bundle
+        run: uv run python scripts/build_brxt.py
