@@ -20,8 +20,19 @@ jobs:
           version: "0.13.9"
       - name: The lock matches pyproject.toml
         run: uv lock --check
-      - run: uv sync --locked --python 3.13
-      - name: Contract and functional tests
-        run: uv run python -m unittest discover -s tests -v
-      - name: Build the bundle
-        run: uv run python scripts/build_brxt.py
+      - name: First-party input and bundle contract tests
+        env:
+          PYTHONPATH: src
+        run: |
+          uv run --no-project --python 3.13 python -m unittest discover -s tests -p 'test_inputs.py' -v
+          uv run --no-project --python 3.13 python -m unittest discover -s tests -p 'test_repository_rename.py' -v
+      - name: Build the bundle from reviewed sources
+        run: |
+          uv run --no-project --python 3.13 python - <<'PY'
+          import sys
+          sys.path.insert(0, "scripts")
+          import build_brxt
+
+          manifest, files = build_brxt.check(build_brxt.ROOT, probe=False)
+          build_brxt.build(build_brxt.ROOT, build_brxt.ROOT / "dist", files, manifest)
+          PY

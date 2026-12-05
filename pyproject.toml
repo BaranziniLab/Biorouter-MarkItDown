@@ -6,8 +6,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "markitdownagent"
-version = "0.3.3"
-description = "Convert PowerPoint, EPUB, Outlook, ZIP, image, audio and other documents to Markdown with Microsoft MarkItDown 0.1.9."
+version = "0.3.4"
+description = "Convert PowerPoint, EPUB, Outlook, Excel, Word, PDF and other documents to Markdown with Microsoft MarkItDown 0.1.9."
 readme = "README.md"
 # Our code is Apache-2.0; the ported markitdown-mcp error messages are MIT (see NOTICE).
 license = "Apache-2.0 AND MIT"
@@ -15,8 +15,8 @@ authors = [{name = "Baranzini Lab", email = "wanjun.gu@ucsf.edu"}]
 requires-python = ">=3.11,<3.14"
 dependencies = [
     "fastmcp>=4.0,<5",
-    # Only the extras for the formats this extension documents, never the "all" extra, which adds
-    # speech transcription (audio sent to Google) and the Azure SDKs. See README.md.
+    # Keep the existing locked extras for this patch. The wrapper only registers its
+    # approved stream converters and leaves the YouTube converter disabled.
     "markitdown[docx,outlook,pdf,pptx,xls,xlsx,youtube-transcription]==0.1.9",
     "requests>=2.32,<3",
 ]

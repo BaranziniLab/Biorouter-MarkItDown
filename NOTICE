@@ -21,7 +21,7 @@ below, as each one's first line says. Each keeps its own copyright and licence.
   Copyright (c) Microsoft Corporation.
   Licence: MIT
   Credit: Microsoft Corporation
-  Python dependency, installed when the extension first starts, with only the extras docx, outlook, pdf, pptx, xls, xlsx and youtube-transcription; the extension runs it to convert each file
+  Python dependency, installed when the extension first starts, with only the extras docx, outlook, pdf, pptx, xls, xlsx and youtube-transcription; the extension runs its registered stream converters
 
 * markitdown-mcp, version 0.0.1a8, text copied
   https://github.com/microsoft/markitdown
@@ -42,7 +42,7 @@ below, as each one's first line says. Each keeps its own copyright and licence.
   Copyright 2019 Kenneth Reitz
   Licence: Apache-2.0
   Credit: Kenneth Reitz
-  Python dependency (requests>=2.32,<3, locked at 2.34.2): the HTTP session the extension hands MarkItDown, which fetches web addresses through it
+  Python dependency (requests>=2.32,<3, locked at 2.34.2): installed for the pinned MarkItDown dependency. The extension fetches public URLs with Python's HTTP client.
 
 * Pydantic, version 2.13.4, installed as a dependency
   https://github.com/pydantic/pydantic
