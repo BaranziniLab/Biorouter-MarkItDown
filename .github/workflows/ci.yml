@@ -14,17 +14,18 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           version: "0.13.9"
       - name: The lock matches pyproject.toml
         run: uv lock --check
-      - name: First-party input and bundle contract tests
+      - name: First-party input, tool binding and bundle contract tests
         env:
           PYTHONPATH: src
         run: |
           uv run --no-project --python 3.13 python -m unittest discover -s tests -p 'test_inputs.py' -v
+          uv run --no-project --python 3.13 python -m unittest discover -s tests -p 'test_wrapper_binding.py' -v
           uv run --no-project --python 3.13 python -m unittest discover -s tests -p 'test_repository_rename.py' -v
       - name: Build the bundle from reviewed sources
         run: |
