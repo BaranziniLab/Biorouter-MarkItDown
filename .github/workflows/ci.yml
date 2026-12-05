@@ -35,5 +35,6 @@ jobs:
           import build_brxt
 
           manifest, files = build_brxt.check(build_brxt.ROOT, probe=False)
-          build_brxt.build(build_brxt.ROOT, build_brxt.ROOT / "dist", files, manifest)
+          _, _, digest = build_brxt.build(build_brxt.ROOT, build_brxt.ROOT / "dist", files, manifest)
+          print(f"Bundle SHA-256 {digest}")
           PY
