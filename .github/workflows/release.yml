@@ -30,21 +30,65 @@ jobs:
       - run: uv sync --locked --python 3.13
       - run: uv run python -m unittest discover -s tests -v
       - name: Fetch the previous release bundle, if there is one
+        id: previous_release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p previous
-          if gh release view --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release download --repo "$GITHUB_REPOSITORY" --pattern "markitdownagent.brxt" --dir previous
-          else
+          set -euo pipefail
+          has_previous=$(
+            gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases" |
+              jq -ers '
+                if length == 1 and (.[0] | type == "array" and length > 0 and
+                  all(.[]; type == "array" and all(.[];
+                    type == "object" and
+                    (.draft | type == "boolean") and
+                    (.prerelease | type == "boolean"))))
+                then
+                  (.[0] | any(.[][]; .draft == false and .prerelease == false)) | tostring
+                else
+                  error("Invalid paginated release list")
+                end
+              '
+          )
+          if [ "$has_previous" = false ]; then
+            echo "has_previous=false" >> "$GITHUB_OUTPUT"
             echo "No earlier release: skipping the bundled skill path check."
+            exit 0
           fi
+
+          previous_tag=$(
+            gh release view --repo "$GITHUB_REPOSITORY" --json tagName |
+              jq -ers '
+                if length == 1 then
+                  .[0].tagName | strings | select(length > 0)
+                else
+                  error("Invalid latest release response")
+                end
+              '
+          )
+          mkdir -p previous
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern "markitdownagent.brxt" --dir previous -- "$previous_tag"
+          if ! [ -f previous/markitdownagent.brxt ] || ! [ -s previous/markitdownagent.brxt ]; then
+            echo "Missing or empty markitdownagent.brxt for release $previous_tag" >&2
+            exit 1
+          fi
+          echo "has_previous=true" >> "$GITHUB_OUTPUT"
       - name: Build, keeping every bundled skill path of the previous release
+        env:
+          HAS_PREVIOUS: ${{ steps.previous_release.outputs.has_previous }}
         run: |
-          if [ -f previous/markitdownagent.brxt ]; then
+          set -euo pipefail
+          if [ "$HAS_PREVIOUS" = true ]; then
+            if ! [ -f previous/markitdownagent.brxt ] || ! [ -s previous/markitdownagent.brxt ]; then
+              echo "Missing or empty previous/markitdownagent.brxt" >&2
+              exit 1
+            fi
             uv run python scripts/build_brxt.py --previous previous/markitdownagent.brxt
-          else
+          elif [ "$HAS_PREVIOUS" = false ]; then
             uv run python scripts/build_brxt.py
+          else
+            echo "Previous release lookup did not produce a result" >&2
+            exit 1
           fi
       - name: Publish the stable and versioned assets
         env:
